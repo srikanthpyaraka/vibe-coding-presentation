@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Vibe Coding — Live Demo Sandbox</title>
+<style>
+  :root{ --ink:#12142E; --ink2:#1C1F45; --line:#34386E; --coral:#FF5A6E; --cyan:#17C3B2; --amber:#FBBF24; --violet:#7C6BFF; --paper:#F6F7FB; --muted:#9DA2D0; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif; background:var(--ink); color:#fff; min-height:100vh; }
+  .top{ padding:22px 34px 6px; }
+  .eyebrow{ color:var(--cyan); font-weight:700; letter-spacing:.18em; font-size:15px; }
+  h1{ margin:6px 0 2px; font-size:34px; font-family:Cambria,Georgia,serif; }
+  .sub{ color:var(--muted); font-size:17px; }
+  .wrap{ display:grid; grid-template-columns:1fr 1fr; gap:22px; padding:18px 34px 34px; max-width:1400px; margin:0 auto; }
+  .panel{ background:var(--ink2); border:1px solid var(--line); border-radius:18px; padding:22px 24px; min-height:60vh; }
+  .plabel{ display:flex; align-items:center; gap:10px; color:var(--muted); font-size:15px; margin-bottom:14px; }
+  .dot{ width:10px; height:10px; border-radius:50%; }
+  #log{ display:flex; flex-direction:column; gap:14px; font-size:20px; line-height:1.45; min-height:46vh; }
+  .bubble{ align-self:flex-end; max-width:94%; background:rgba(255,90,110,.16); color:#fff; padding:12px 16px; border-radius:16px 16px 4px 16px; }
+  .built{ align-self:flex-start; color:var(--cyan); font-size:16px; }
+  .btns{ display:flex; gap:12px; margin-top:18px; }
+  button.main{ flex:1; font-size:20px; padding:16px; border-radius:14px; border:none; background:var(--coral); color:#fff; font-weight:700; cursor:pointer; }
+  button.main:disabled{ background:var(--cyan); cursor:default; }
+  button.ghost{ width:60px; font-size:20px; border-radius:14px; border:1px solid var(--line); background:transparent; color:#fff; cursor:pointer; }
+  .card{ background:#fff; color:var(--ink); border-radius:16px; padding:26px 28px; }
+  .card h2{ margin:0 0 20px; font-size:24px; display:flex; align-items:center; gap:10px; }
+  label{ display:block; font-size:16px; color:#6B7089; margin:0 0 6px; }
+  .row{ display:flex; align-items:center; gap:8px; margin-bottom:20px; }
+  input{ width:100%; font-size:22px; padding:12px 14px; border:2px solid #E1E3EF; border-radius:12px; }
+  .presets{ display:flex; gap:12px; margin-bottom:18px; }
+  .presets button{ flex:1; font-size:19px; padding:12px; border-radius:999px; border:2px solid #E1E3EF; background:#fff; cursor:pointer; }
+  .presets button.on{ border-color:var(--violet); background:#EEEDFE; color:#26215C; font-weight:700; }
+  .result{ border-radius:14px; padding:18px 20px; margin-top:6px; }
+  .result .line{ display:flex; justify-content:space-between; align-items:baseline; }
+  .result .big{ font-size:38px; font-weight:800; }
+  .ph{ height:46vh; display:flex; flex-direction:column; align-items:center; justify-content:center; color:var(--muted); text-align:center; gap:14px; }
+  .hint{ text-align:center; color:var(--muted); font-size:14px; padding:0 34px 24px; }
+</style>
+</head>
+<body>
+  <div class="top">
+    <div class="eyebrow">LIVE DEMO</div>
+    <h1>Watch plain English become an app</h1>
+    <div class="sub">One small prompt at a time — the Karpathy way. No code typed by hand.</div>
+  </div>
+  <div class="wrap">
+    <div class="panel">
+      <div class="plabel"><span class="dot" style="background:var(--coral)"></span> You — in plain English</div>
+      <div id="log"></div>
+      <div class="btns">
+        <button class="main" id="run">Send next prompt ▶</button>
+        <button class="ghost" id="reset" title="Start over">↺</button>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="plabel"><span class="dot" style="background:var(--cyan)"></span> Live app preview</div>
+      <div id="preview"></div>
+    </div>
+  </div>
+  <div class="hint">Tip: press <b>F</b> for full screen · space / → to send the next prompt · runs 100% offline</div>
+<script>
+(function(){
+  var prompts=[
+    {u:"Build a tip calculator: a bill amount, a tip %, and show the total. Keep it clean and simple.", s:"✓ Built a working calculator"},
+    {u:"Now add a “split between N people” option and show the amount each person pays.", s:"✓ Added split-by-people"},
+    {u:"Make it feel premium: quick 15 / 18 / 20% tip buttons and a purple theme.", s:"✓ Restyled + added tip presets"}
+  ];
+  var step=0, data={bill:64,tip:18,people:2};
+  var log=document.getElementById('log'), prev=document.getElementById('preview'), run=document.getElementById('run');
+  var P="#7C6BFF", PBG="#EEEDFE", PTX="#26215C";
+  function money(n){ return "$"+(Math.round(n*100)/100).toFixed(2); }
+  function acc(){ return step>=3?P:"#FF5A6E"; }
+  function ph(){ prev.innerHTML='<div class="ph"><div style="font-size:44px">✨</div><div>Nothing yet.<br>Send the first prompt and watch it appear.</div></div>'; }
+  function compute(){
+    var t=data.bill*data.tip/100, tot=data.bill+t, per=tot/Math.max(1,data.people);
+    var e;
+    if(e=document.getElementById('tot')) e.textContent=money(tot);
+    if(e=document.getElementById('tamt')) e.textContent=money(t);
+    if(e=document.getElementById('per')) e.textContent=money(per);
+  }
+  function fld(l,id,v,suf){ return '<label>'+l+'</label><div class="row">'+(suf==="$"?'<span style="font-size:22px;color:#9aa">$</span>':'')+'<input id="'+id+'" type="number" value="'+v+'">'+(suf==="%"?'<span style="font-size:22px;color:#9aa">%</span>':'')+'</div>'; }
+  function render(){
+    if(step===0){ ph(); return; }
+    var a=acc(), border=step>=3?('3px solid '+P):'none';
+    var h='<div class="card" style="border:'+border+'">';
+    h+='<h2><span style="color:'+a+'">🧾</span> Tip calculator</h2>';
+    h+=fld("Bill amount","bill",data.bill,"$");
+    if(step>=3){ h+='<label>Quick tip</label><div class="presets">';
+      [15,18,20].forEach(function(p){ h+='<button class="pre'+(data.tip===p?' on':'')+'" data-p="'+p+'">'+p+'%</button>'; }); h+='</div>'; }
+    h+=fld("Tip percentage","tip",data.tip,"%");
+    if(step>=2){ h+=fld("Split between (people)","people",data.people,""); }
+    var rbg=step>=3?PBG:'#FFF1F3', rtx=step>=3?PTX:'#993556';
+    h+='<div class="result" style="background:'+rbg+'; color:'+rtx+'">'+
+       '<div class="line" style="font-size:16px; margin-bottom:8px;"><span>Tip ('+data.tip+'%)</span><span id="tamt"></span></div>'+
+       '<div class="line"><span style="font-size:18px">Total</span><span class="big" id="tot"></span></div>';
+    if(step>=2){ h+='<div class="line" style="font-size:16px; margin-top:10px; border-top:1px solid rgba(0,0,0,.12); padding-top:10px;"><span>Each person pays</span><span id="per" style="font-weight:700"></span></div>'; }
+    h+='</div></div>';
+    prev.innerHTML=h;
+    var e;
+    if(e=document.getElementById('bill')) e.oninput=function(){ data.bill=parseFloat(this.value)||0; compute(); };
+    if(e=document.getElementById('tip')) e.oninput=function(){ data.tip=parseFloat(this.value)||0; compute(); };
+    if(e=document.getElementById('people')) e.oninput=function(){ data.people=parseInt(this.value)||1; compute(); };
+    Array.prototype.forEach.call(document.querySelectorAll('.pre'),function(el){ el.onclick=function(){ data.tip=parseInt(this.getAttribute('data-p')); render(); }; });
+    compute();
+    if(prev.firstChild.animate) prev.firstChild.animate([{opacity:.3,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:340,easing:'ease-out'});
+  }
+  function next(){
+    if(step>=prompts.length) return;
+    var b=document.createElement('div'); b.className='bubble'; b.textContent=prompts[step].u; log.appendChild(b);
+    var s=document.createElement('div'); s.className='built'; s.textContent=prompts[step].s; log.appendChild(s);
+    step++; render();
+    if(step>=prompts.length){ run.disabled=true; run.textContent='That’s vibe coding ✓'; }
+  }
+  run.onclick=next;
+  document.getElementById('reset').onclick=function(){ step=0; data={bill:64,tip:18,people:2}; log.innerHTML=''; run.disabled=false; run.textContent='Send next prompt ▶'; ph(); };
+  document.addEventListener('keydown',function(e){
+    if(e.key===' '||e.key==='ArrowRight'){ e.preventDefault(); next(); }
+    if(e.key==='f'||e.key==='F'){ if(!document.fullscreenElement){ document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen(); } else { document.exitFullscreen&&document.exitFullscreen(); } }
+  });
+  ph();
+})();
+</script>
+</body>
+</html>
